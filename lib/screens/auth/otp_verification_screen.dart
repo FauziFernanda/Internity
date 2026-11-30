@@ -16,7 +16,7 @@ class OtpVerificationScreen extends StatefulWidget {
   const OtpVerificationScreen({
     super.key,
     required this.email,
-    this.expiresInSeconds = 300,
+    this.expiresInSeconds = 60,
     this.devOtp,
   });
 
@@ -28,8 +28,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   final AuthService _authService = AuthService();
 
   final List<TextEditingController> _controllers =
-      List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
+      List.generate(4, (_) => TextEditingController());
+  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
 
   Timer? _countdownTimer;
   late int _remainingSeconds;
@@ -84,11 +84,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   void _fillOtp(String code) {
     final clean = code.replaceAll(RegExp(r'\D'), '');
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 4; i++) {
       _controllers[i].text = i < clean.length ? clean[i] : '';
     }
-    if (clean.length >= 6) {
-      _focusNodes[5].unfocus();
+    if (clean.length >= 4) {
+      _focusNodes[3].unfocus();
       _verifyOtp();
     } else if (clean.isNotEmpty) {
       _focusNodes[clean.length].requestFocus();
@@ -98,9 +98,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   Future<void> _verifyOtp() async {
     final code = _otpCode;
-    if (code.length < 6) {
+    if (code.length < 4) {
       setState(() {
-        _errorMessage = 'Masukkan 6 digit kode OTP secara lengkap.';
+        _errorMessage = 'Masukkan 4 digit kode OTP secara lengkap.';
       });
       return;
     }
@@ -124,7 +124,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         ),
       );
 
-      // Arahkan halaman berdasarkan role pengguna
       Widget destination;
       if (user.role == 'Admin') {
         destination = const ManagementUserScreen();
@@ -142,7 +141,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     } catch (e) {
       if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
-      final isCancelled = msg.contains('dibatalkan') || msg.contains('terlampaui');
+      final isCancelled =
+          msg.contains('dibatalkan') || msg.contains('terlampaui');
 
       if (isCancelled) {
         _countdownTimer?.cancel();
@@ -223,7 +223,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 children: [
-                  // Logo Box
                   Container(
                     width: 68,
                     height: 68,
@@ -254,7 +253,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   const SizedBox(height: 8),
 
                   Text(
-                    'Masukkan 6 digit kode verifikasi yang telah dikirim ke\n${widget.email}',
+                    'Masukkan 4 digit kode verifikasi yang telah dikirim ke\n${widget.email}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 13.5,
@@ -264,11 +263,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Banner Mode Pengujian (Muncul hanya jika SMTP_ENABLED = false di PHP)
                   if (_currentDevOtp != null && _currentDevOtp!.isNotEmpty) ...[
                     Container(
                       margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEFF6FF),
                         borderRadius: BorderRadius.circular(12),
@@ -292,7 +291,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           TextButton(
                             onPressed: () => _fillOtp(_currentDevOtp!),
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 4),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
@@ -310,7 +310,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ),
                   ],
 
-                  // Kartu 6 Kotak OTP
+                  // Kartu 4 Kotak OTP
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -328,20 +328,22 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: List.generate(6, (index) {
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: List.generate(4, (index) {
                             return SizedBox(
-                              width: 44,
-                              height: 54,
+                              width: 58,
+                              height: 60,
                               child: TextField(
                                 controller: _controllers[index],
                                 focusNode: _focusNodes[index],
                                 textAlign: TextAlign.center,
                                 keyboardType: TextInputType.number,
-                                maxLength: 6,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                maxLength: 4,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly
+                                ],
                                 style: const TextStyle(
-                                  fontSize: 20,
+                                  fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0F172A),
                                 ),
@@ -351,11 +353,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                   fillColor: const Color(0xFFF1F5F9),
                                   contentPadding: EdgeInsets.zero,
                                   enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(
+                                        color: Color(0xFFE2E8F0)),
                                   ),
                                   focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(14),
                                     borderSide: const BorderSide(
                                       color: Color(0xFF1A64E8),
                                       width: 1.8,
@@ -367,12 +370,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                     _fillOtp(val);
                                     return;
                                   }
-                                  if (val.isNotEmpty && index < 5) {
+                                  if (val.isNotEmpty && index < 3) {
                                     _focusNodes[index + 1].requestFocus();
                                   } else if (val.isEmpty && index > 0) {
                                     _focusNodes[index - 1].requestFocus();
                                   }
-                                  if (_otpCode.length == 6) {
+                                  if (_otpCode.length == 4) {
                                     _verifyOtp();
                                   }
                                   setState(() {});
@@ -383,7 +386,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Timer Masa Berlaku OTP
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -411,7 +413,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Tombol Verifikasi
                         SizedBox(
                           height: 50,
                           child: ElevatedButton.icon(
@@ -435,7 +436,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                   )
                                 : const Icon(Icons.verified_rounded, size: 20),
                             label: Text(
-                              _isVerifying ? 'Memverifikasi...' : 'Verifikasi & Masuk',
+                              _isVerifying
+                                  ? 'Memverifikasi...'
+                                  : 'Verifikasi & Masuk',
                               style: const TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
@@ -444,7 +447,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           ),
                         ),
 
-                        // Error Alert Box
                         if (_errorMessage != null) ...[
                           const SizedBox(height: 14),
                           Container(
@@ -477,13 +479,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Tombol Kirim Ulang OTP
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
                         'Tidak menerima kode? ',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                        style:
+                            TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                       ),
                       TextButton(
                         onPressed: _isResending ? null : _resendOtp,
@@ -513,7 +515,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 }
 
-/// Layar sementara untuk Role Intern & HRD sebelum modul Absensi & Laporan dibuat
 class _RoleHomePlaceholderScreen extends StatelessWidget {
   final UserModel user;
 
@@ -550,11 +551,13 @@ class _RoleHomePlaceholderScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 56),
+              const Icon(Icons.check_circle_rounded,
+                  color: Color(0xFF16A34A), size: 56),
               const SizedBox(height: 12),
               Text(
                 'Login Berhasil sebagai ${user.role}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Text(

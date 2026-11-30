@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/sismedika_logo.dart';
 import 'otp_verification_screen.dart';
@@ -465,8 +465,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTap: () => _showInfoDialog(
                           'Panduan Masuk',
                           '1. Masukkan alamat email yang telah didaftarkan Admin.\n'
-                          '2. Klik "Masuk dengan Email" untuk menerima kode OTP 6 digit.\n'
-                          '3. Masukkan kode OTP dari kotak masuk email Anda (berlaku 5 menit).',
+                          '2. Klik "Masuk dengan Email" untuk menerima kode OTP 4 digit.\n'
+                          '3. Masukkan kode OTP dari kotak masuk email Anda (berlaku 1 menit).',
                         ),
                         child: const Row(
                           children: [
@@ -485,7 +485,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('•', style: TextStyle(color: Color(0xFFCBD5E1))),
+                        child: Text('â€¢', style: TextStyle(color: Color(0xFFCBD5E1))),
                       ),
                       InkWell(
                         onTap: () => _showInfoDialog(
@@ -513,7 +513,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Footer Aplikasi
                   const Text(
-                    'SISMEDIKA MOBILE V2.4.0 • ENTERPRISE ATTENDANCE',
+                    'SISMEDIKA MOBILE V2.4.0 â€¢ ENTERPRISE ATTENDANCE',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5,

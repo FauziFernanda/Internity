@@ -1,17 +1,17 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants.dart';
 import '../models/user_model.dart';
 
-class OtpRequestResult {
-  final String message;
+typedef AuthHeaders = Map<String, String>;
+
+class RequestOtpResult {
   final String email;
   final int expiresIn;
   final String? devOtp;
 
-  OtpRequestResult({
-    required this.message,
+  RequestOtpResult({
     required this.email,
     required this.expiresIn,
     this.devOtp,
@@ -19,7 +19,9 @@ class OtpRequestResult {
 }
 
 class AuthService {
-  static const String _sessionKey = 'sismedika_logged_in_user';
+  static const String _keyUser = 'logged_in_user';
+  static const String _keyToken = 'jwt_token';
+  static const String _keyExpiresAt = 'jwt_expires_at';
 
   final Dio _dio = Dio(
     BaseOptions(
@@ -27,94 +29,126 @@ class AuthService {
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
       headers: {'Content-Type': 'application/json'},
+      validateStatus: (_) => true,
     ),
   );
 
-  /// Tahap 1: Cek email terdaftar & kirim kode OTP ke email
-  Future<OtpRequestResult> requestOtp(String email) async {
-    try {
-      final response = await _dio.post(
-        '/auth/request_otp.php',
-        data: {'email': email.trim().toLowerCase()},
-      );
-
-      final body = response.data;
-      if (body['status'] == true) {
-        final data = body['data'] ?? {};
-        return OtpRequestResult(
-          message: body['message'] ?? 'Kode OTP telah dikirim.',
-          email: data['email'] ?? email.trim().toLowerCase(),
-          expiresIn: int.tryParse(data['expires_in'].toString()) ?? 300,
-          devOtp: data['dev_otp']?.toString(),
-        );
-      } else {
-        throw Exception(body['message'] ?? 'Email tidak terdaftar dalam sistem.');
-      }
-    } on DioException catch (e) {
-      throw Exception(_handleDioError(e));
+  Map<String, dynamic> _parseBody(dynamic raw) {
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is String && raw.trim().isNotEmpty) {
+      return jsonDecode(raw) as Map<String, dynamic>;
     }
+    return {};
   }
 
-  /// Tahap 2: Verifikasi 6 digit kode OTP & simpan sesi user
+  Future<RequestOtpResult> requestOtp(String email) async {
+    final cleanEmail = email.trim();
+    final response = await _dio.post(
+      '/auth/request_otp.php',
+      data: {'email': cleanEmail},
+    );
+
+    final body = _parseBody(response.data);
+    final isSuccess = body['status'] == true || body['success'] == true;
+    if (response.statusCode != 200 || !isSuccess) {
+      throw Exception(body['message'] ?? 'Gagal mengirim kode OTP.');
+    }
+
+    final data = (body['data'] as Map<String, dynamic>?) ?? {};
+    final String returnedEmail = data['email']?.toString() ?? cleanEmail;
+    final int expiresIn =
+        int.tryParse(data['expires_in']?.toString() ?? '60') ?? 60;
+    final String? devOtp = data['dev_otp']?.toString();
+
+    return RequestOtpResult(
+      email: returnedEmail,
+      expiresIn: expiresIn,
+      devOtp: devOtp,
+    );
+  }
+
   Future<UserModel> verifyOtp({
     required String email,
     required String otp,
   }) async {
-    try {
-      final response = await _dio.post(
-        '/auth/verify_otp.php',
-        data: {
-          'email': email.trim().toLowerCase(),
-          'otp': otp.trim(),
-        },
-      );
+    final response = await _dio.post(
+      '/auth/verify_otp.php',
+      data: {
+        'email': email.trim(),
+        'otp': otp.trim(),
+        'otp_code': otp.trim(),
+      },
+    );
 
-      final body = response.data;
-      if (body['status'] == true && body['data'] != null) {
-        final user = UserModel.fromJson(body['data']);
-        await saveUserSession(user);
-        return user;
-      } else {
-        throw Exception(body['message'] ?? 'Kode OTP tidak valid.');
-      }
-    } on DioException catch (e) {
-      throw Exception(_handleDioError(e));
+    final body = _parseBody(response.data);
+    final isSuccess = body['status'] == true || body['success'] == true;
+    if (response.statusCode != 200 || !isSuccess) {
+      throw Exception(body['message'] ?? 'Verifikasi OTP gagal.');
     }
+
+    final data = body['data'] as Map<String, dynamic>;
+    final token = data['token']?.toString() ?? '';
+    final int expiresInSeconds =
+        int.tryParse(data['expires_in']?.toString() ?? '1800') ?? 1800;
+    final userMap = data['user'] as Map<String, dynamic>;
+    final user = UserModel.fromJson(userMap);
+
+    final prefs = await SharedPreferences.getInstance();
+    final expiresAtMillis = DateTime.now()
+        .add(Duration(seconds: expiresInSeconds))
+        .millisecondsSinceEpoch;
+
+    await prefs.setString(_keyToken, token);
+    await prefs.setInt(_keyExpiresAt, expiresAtMillis);
+    await prefs.setString(_keyUser, jsonEncode(userMap));
+
+    return user;
   }
 
-  Future<void> saveUserSession(UserModel user) async {
+  Future<String?> getValidToken() async {
     final prefs = await SharedPreferences.getInstance();
-    final jsonStr = jsonEncode({
-      'id': user.id,
-      'nama_lengkap': user.namaLengkap,
-      'email': user.email,
-      'role': user.role,
-    });
-    await prefs.setString(_sessionKey, jsonStr);
-  }
+    final token = prefs.getString(_keyToken);
+    final expiresAtMillis = prefs.getInt(_keyExpiresAt);
 
-  Future<UserModel?> getSavedUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jsonStr = prefs.getString(_sessionKey);
-    if (jsonStr == null || jsonStr.isEmpty) return null;
-
-    try {
-      final map = jsonDecode(jsonStr) as Map<String, dynamic>;
-      return UserModel.fromJson(map);
-    } catch (_) {
+    if (token == null || token.isEmpty || expiresAtMillis == null) {
       return null;
     }
+
+    if (DateTime.now().millisecondsSinceEpoch >= expiresAtMillis) {
+      await logout();
+      return null;
+    }
+
+    return token;
+  }
+
+  Future<String?> getToken() => getValidToken();
+
+  Future<UserModel?> getCurrentUser() async {
+    final token = await getValidToken();
+    if (token == null) return null;
+
+    final prefs = await SharedPreferences.getInstance();
+    final userRaw = prefs.getString(_keyUser);
+    if (userRaw == null || userRaw.isEmpty) return null;
+
+    return UserModel.fromJson(jsonDecode(userRaw) as Map<String, dynamic>);
+  }
+
+  Future<UserModel?> getSavedUser() => getCurrentUser();
+
+  Future<AuthHeaders> getAuthHeaders() async {
+    final token = await getValidToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
   }
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_sessionKey);
-  }
-
-  String _handleDioError(DioException e) {
-    if (e.response != null && e.response?.data is Map) {
-      return e.response?.data['message'] ?? 'Terjadi kesalahan pada server.';
-    }
-    return 'Tidak dapat terhubung ke server XAMPP. Pastikan Apache aktif.';
+    await prefs.remove(_keyToken);
+    await prefs.remove(_keyExpiresAt);
+    await prefs.remove(_keyUser);
   }
 }

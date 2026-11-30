@@ -34,6 +34,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
   bool _isLoading = true;
   bool _isClockingOut = false;
+  bool _isSessionExpiredHandled = false;
   AttendanceRecord? _todayRecord;
   List<AttendanceRecord> _logs = [];
 
@@ -42,8 +43,31 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   @override
   void initState() {
     super.initState();
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!mounted) return;
+
+      // Cek setiap detik apakah sesi token JWT 30 menit sudah berakhir
+      final activeToken = await AuthService().getValidToken();
+      if (activeToken == null) {
+        if (_isSessionExpiredHandled || !mounted) return;
+        _isSessionExpiredHandled = true;
+        _clockTimer?.cancel();
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Sesi login 30 menit telah berakhir. Silakan login kembali.'),
+            backgroundColor: Color(0xFFD97706),
+          ),
+        );
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
+        return;
+      }
+
       final current = DateTime.now();
       final isNewDay = current.day != _now.day ||
           current.month != _now.month ||
@@ -318,7 +342,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                  'Clock Out berhasil dicatat! Tombol + Tugas Hari Ini kini aktif.'),
+                  'Clock Out berhasil dicatat! Tombol Tugas Hari Ini kini aktif.'),
               backgroundColor: Color(0xFF16A34A),
             ),
           );
