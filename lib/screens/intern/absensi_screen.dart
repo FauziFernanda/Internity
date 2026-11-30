@@ -11,6 +11,7 @@ import '../auth/login_screen.dart';
 import 'add_task_screen.dart';
 import 'clock_in_screen.dart';
 import 'izin_cuti_screen.dart';
+import 'list_task_screen.dart';
 
 class AbsensiScreen extends StatefulWidget {
   final UserModel user;
@@ -24,6 +25,8 @@ class AbsensiScreen extends StatefulWidget {
 class _AbsensiScreenState extends State<AbsensiScreen> {
   final AttendanceService _attendanceService = AttendanceService();
   final TaskService _taskService = TaskService();
+  final GlobalKey<ListTaskScreenState> _listTaskKey =
+      GlobalKey<ListTaskScreenState>();
 
   Timer? _clockTimer;
   DateTime _now = DateTime.now();
@@ -34,8 +37,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   AttendanceRecord? _todayRecord;
   List<AttendanceRecord> _logs = [];
 
-  bool _isLoadingTasks = false;
-  List<DailyTaskModel> _tasks = [];
+  List<DailyTaskDayItem> _tasks = [];
 
   @override
   void initState() {
@@ -73,7 +75,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
   bool get _hasSubmittedTaskToday {
     final todayIso = DateFormat('yyyy-MM-dd').format(_now);
-    return _tasks.any((t) => t.taskDate == todayIso);
+    return _tasks.any((t) => t.date == todayIso && t.hasTask);
   }
 
   bool get _canAddTaskToday => _hasClockedOutToday && !_hasSubmittedTaskToday;
@@ -101,15 +103,19 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   }
 
   Future<void> _loadTasks() async {
-    setState(() => _isLoadingTasks = true);
     try {
-      final items = await _taskService.getTasks(widget.user.id);
+      final todayIso = DateFormat('yyyy-MM-dd').format(_now);
+      final res = await _taskService.getTaskHistory(
+        userId: widget.user.id,
+        startDate: todayIso,
+        endDate: todayIso,
+        page: 1,
+        limit: 1,
+      );
       if (!mounted) return;
-      setState(() => _tasks = items);
+      setState(() => _tasks = res.items);
     } catch (_) {
       // Abaikan sementara jika gagal memuat
-    } finally {
-      if (mounted) setState(() => _isLoadingTasks = false);
     }
   }
 
@@ -176,6 +182,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       setState(() {
         _selectedNavIndex = 1; // Alihkan langsung ke menu List Task
       });
+      _listTaskKey.currentState?.loadTasks(resetPage: true);
     } else {
       _loadAttendance();
     }
@@ -521,7 +528,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       backgroundColor: const Color(0xFFF6F8FB),
       body: SafeArea(
         child: _selectedNavIndex == 1
-            ? _buildListTaskTab()
+            ? ListTaskScreen(key: _listTaskKey, user: widget.user)
             : RefreshIndicator(
                 onRefresh: () async {
                   await _loadAttendance();
@@ -575,7 +582,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 const Text(
-                                  'Clinical Informatics • RS SISMEDIKA',
+                                  'Internity SISMEDIKA',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: Color(0xFF64748B),
@@ -985,7 +992,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                           label: Text(
                             _hasSubmittedTaskToday
                                 ? 'Tugas Hari Ini Selesai'
-                                : '+ Tugas Hari Ini',
+                                : 'Tugas Hari Ini',
                             style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
@@ -1021,6 +1028,9 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         onTap: (index) {
           setState(() => _selectedNavIndex = index);
           if (index == 1) {
+            _listTaskKey.currentState?.loadTasks(resetPage: false);
+          } else {
+            _loadAttendance();
             _loadTasks();
           }
         },
@@ -1103,242 +1113,6 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildListTaskTab() {
-    return RefreshIndicator(
-      onRefresh: _loadTasks,
-      color: const Color(0xFF1A64E8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-            color: Colors.white,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'List Task Harian',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF0F172A),
-                      ),
-                    ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Catatan pekerjaan harian rotasi intern',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_canAddTaskToday)
-                  ElevatedButton.icon(
-                    onPressed: _openAddTaskForm,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1A64E8),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(Icons.add_rounded, size: 18),
-                    label: const Text(
-                      'Tugas',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: _isLoadingTasks
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF1A64E8)),
-                  )
-                : _tasks.isEmpty
-                    ? ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(32),
-                        children: const [
-                          SizedBox(height: 60),
-                          Icon(Icons.checklist_rounded,
-                              size: 56, color: Color(0xFFCBD5E1)),
-                          SizedBox(height: 12),
-                          Text(
-                            'Belum Ada Tugas Tercatat',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF334155),
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Tombol "+ Tugas Hari Ini" di halaman Absensi akan aktif setelah Anda melakukan Clock Out.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: Color(0xFF64748B),
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                        itemCount: _tasks.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (_, idx) {
-                          final task = _tasks[idx];
-                          return _buildTaskCard(task);
-                        },
-                      ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTaskCard(DailyTaskModel task) {
-    final bool hasDoc =
-        task.attachmentName != null && task.attachmentName!.isNotEmpty;
-    final bool isPdf =
-        (task.attachmentName ?? '').toLowerCase().endsWith('.pdf');
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x080F172A),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE0E7FF),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.calendar_today_rounded,
-                        size: 12, color: Color(0xFF1A64E8)),
-                    const SizedBox(width: 5),
-                    Text(
-                      task.taskDate,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A64E8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Row(
-                children: [
-                  Icon(Icons.check_circle_rounded,
-                      size: 15, color: Color(0xFF16A34A)),
-                  SizedBox(width: 4),
-                  Text(
-                    'Tersimpan',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF16A34A),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            task.title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            task.description,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Color(0xFF475569),
-              height: 1.45,
-            ),
-          ),
-          if (hasDoc) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    isPdf
-                        ? Icons.picture_as_pdf_rounded
-                        : Icons.description_rounded,
-                    size: 20,
-                    color: isPdf
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFF1D4ED8),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      task.attachmentName!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF334155),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
