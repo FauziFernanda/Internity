@@ -87,7 +87,11 @@ class AuthService {
     }
 
     final data = body['data'] as Map<String, dynamic>;
-    final token = data['token']?.toString() ?? '';
+    final token = (data['token']?.toString() ?? '').trim();
+    if (token.isEmpty) {
+      throw Exception('Token autentikasi tidak diterima dari server.');
+    }
+
     final int expiresInSeconds =
         int.tryParse(data['expires_in']?.toString() ?? '1800') ?? 1800;
     final userMap = data['user'] as Map<String, dynamic>;
@@ -107,7 +111,7 @@ class AuthService {
 
   Future<String?> getValidToken() async {
     final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_keyToken);
+    final token = prefs.getString(_keyToken)?.trim();
     final expiresAtMillis = prefs.getInt(_keyExpiresAt);
 
     if (token == null || token.isEmpty || expiresAtMillis == null) {
@@ -132,7 +136,12 @@ class AuthService {
     final userRaw = prefs.getString(_keyUser);
     if (userRaw == null || userRaw.isEmpty) return null;
 
-    return UserModel.fromJson(jsonDecode(userRaw) as Map<String, dynamic>);
+    try {
+      return UserModel.fromJson(jsonDecode(userRaw) as Map<String, dynamic>);
+    } catch (_) {
+      await logout();
+      return null;
+    }
   }
 
   Future<UserModel?> getSavedUser() => getCurrentUser();
@@ -141,7 +150,7 @@ class AuthService {
     final token = await getValidToken();
     return {
       'Content-Type': 'application/json',
-      if (token != null) 'Authorization': 'Bearer $token',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
   }
 

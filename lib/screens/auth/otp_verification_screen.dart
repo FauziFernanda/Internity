@@ -1,12 +1,12 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/sismedika_logo.dart';
-import '../admin/management_user_screen.dart';
 import 'login_screen.dart';
 import '../intern/absensi_screen.dart';
+import '../hrd/hrd_main_screen.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   final String email;
@@ -125,8 +125,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       );
 
       Widget destination;
-      if (user.role == 'Admin') {
-        destination = const ManagementUserScreen();
+      if (user.role == 'Admin' || user.role == 'HRD') {
+        destination = HrdMainScreen(user: user);
       } else if (user.role == 'Intern') {
         destination = AbsensiScreen(user: user);
       } else {
