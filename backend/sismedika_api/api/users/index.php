@@ -1,12 +1,15 @@
 <?php
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
+
+requireAuthenticatedRole($pdo, ['Admin'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
 }
 
-$search = trim($_GET['search'] ?? '');
-$role   = trim($_GET['role'] ?? '');
+$search = inputString($_GET['search'] ?? null);
+$role   = inputString($_GET['role'] ?? null);
 
 try {
     $sql = "SELECT id, nama_lengkap, email, role, created_at FROM users WHERE 1=1";
@@ -30,5 +33,6 @@ try {
 
     jsonResponse(true, 'Daftar user berhasil diambil.', $stmt->fetchAll());
 } catch (PDOException $e) {
-    jsonResponse(false, 'Gagal mengambil data user: ' . $e->getMessage(), null, 500);
+    error_log('User listing error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

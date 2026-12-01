@@ -113,8 +113,8 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
 
   bool get _canGoPrevious {
     DateTime prev = _selectedDay.subtract(const Duration(days: 1));
-    while (prev.weekday == DateTime.saturday ||
-        prev.weekday == DateTime.sunday) {
+    while (
+        prev.weekday == DateTime.saturday || prev.weekday == DateTime.sunday) {
       prev = prev.subtract(const Duration(days: 1));
     }
     final startOnly =
@@ -124,8 +124,8 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
 
   bool get _canGoNext {
     DateTime next = _selectedDay.add(const Duration(days: 1));
-    while (next.weekday == DateTime.saturday ||
-        next.weekday == DateTime.sunday) {
+    while (
+        next.weekday == DateTime.saturday || next.weekday == DateTime.sunday) {
       next = next.add(const Duration(days: 1));
     }
     final endOnly = DateTime(_endDate.year, _endDate.month, _endDate.day);
@@ -135,8 +135,8 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
   void _goPreviousDay() {
     if (!_canGoPrevious) return;
     DateTime prev = _selectedDay.subtract(const Duration(days: 1));
-    while (prev.weekday == DateTime.saturday ||
-        prev.weekday == DateTime.sunday) {
+    while (
+        prev.weekday == DateTime.saturday || prev.weekday == DateTime.sunday) {
       prev = prev.subtract(const Duration(days: 1));
     }
     setState(() => _selectedDay = prev);
@@ -146,8 +146,8 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
   void _goNextDay() {
     if (!_canGoNext) return;
     DateTime next = _selectedDay.add(const Duration(days: 1));
-    while (next.weekday == DateTime.saturday ||
-        next.weekday == DateTime.sunday) {
+    while (
+        next.weekday == DateTime.saturday || next.weekday == DateTime.sunday) {
       next = next.add(const Duration(days: 1));
     }
     setState(() => _selectedDay = next);
@@ -211,13 +211,15 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Color(0xFF64748B))),
+            child:
+                const Text('Batal', style: TextStyle(color: Color(0xFF64748B))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -426,7 +428,8 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: const Icon(Icons.filter_alt_outlined, size: 20),
+                          child:
+                              const Icon(Icons.filter_alt_outlined, size: 20),
                         ),
                       ),
                     ],
@@ -566,8 +569,7 @@ class LaporanHarianScreenState extends State<LaporanHarianScreen> {
                   itemCount: _report!.items.length,
                   separatorBuilder: (_, __) =>
                       const Divider(height: 1, color: Color(0xFFF1F5F9)),
-                  itemBuilder: (_, idx) =>
-                      _buildInternRow(_report!.items[idx]),
+                  itemBuilder: (_, idx) => _buildInternRow(_report!.items[idx]),
                 ),
               ),
               const SizedBox(height: 12),
@@ -833,7 +835,6 @@ class _InternTaskDetailSheetState extends State<_InternTaskDetailSheet> {
 
     try {
       final detail = await widget.taskService.getTaskDetail(
-        userId: widget.item.userId,
         taskId: widget.task.id,
       );
 
@@ -842,9 +843,8 @@ class _InternTaskDetailSheetState extends State<_InternTaskDetailSheet> {
         throw Exception('File lampiran tidak ditemukan di server.');
       }
 
-      final rawBase64 = base64Data.contains(',')
-          ? base64Data.split(',').last
-          : base64Data;
+      final rawBase64 =
+          base64Data.contains(',') ? base64Data.split(',').last : base64Data;
       final bytes = base64Decode(rawBase64);
 
       final tempDir = await getTemporaryDirectory();

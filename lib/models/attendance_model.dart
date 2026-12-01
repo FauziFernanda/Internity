@@ -34,6 +34,19 @@ class AttendanceRecord {
       justification: json['justification']?.toString(),
     );
   }
+
+  bool isValidForTaskOn(String date) {
+    final validTime = RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$');
+    final clockIn = clockInTime?.trim();
+    final clockOut = clockOutTime?.trim();
+    return attendanceDate == date &&
+        (status == 'Tepat Waktu' || status == 'Terlambat') &&
+        clockIn != null &&
+        clockOut != null &&
+        validTime.hasMatch(clockIn) &&
+        validTime.hasMatch(clockOut) &&
+        clockOut.compareTo(clockIn) >= 0;
+  }
 }
 
 class TodayAttendanceSummary {

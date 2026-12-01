@@ -2,64 +2,104 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../core/constants.dart';
 import '../models/task_model.dart';
+import 'auth_service.dart';
 
 class TaskService {
+  final http.Client _client;
+
+  TaskService({http.Client? client}) : _client = client ?? http.Client();
+
+  Future<Map<String, String>> _requiredAuthHeaders() async {
+    final headers = await AuthService().getAuthHeaders();
+    if (!headers.containsKey('Authorization')) {
+      throw Exception('Sesi login telah berakhir. Silakan login kembali.');
+    }
+    return headers;
+  }
+
+  Map<String, dynamic> _parseBody(String responseBody) {
+    final decoded = jsonDecode(responseBody);
+    if (decoded is Map<String, dynamic>) return decoded;
+    throw const FormatException('Format respons server tidak valid.');
+  }
+
+  Future<String> _errorMessage(
+    http.Response response,
+    Map<String, dynamic> body,
+    String fallback,
+  ) {
+    return AuthService().messageForHttpError(
+      statusCode: response.statusCode,
+      serverMessage: body['message']?.toString(),
+      fallback: fallback,
+    );
+  }
+
   Future<TaskHistoryResponse> getTaskHistory({
-    required int userId,
     required String startDate,
     required String endDate,
     int page = 1,
     int limit = 5,
   }) async {
-    final uri = Uri.parse(
-      '${AppConstants.baseUrl}/tasks/list_tasks.php'
-      '?user_id=$userId&start_date=$startDate&end_date=$endDate&page=$page&limit=$limit',
-    );
-    final response = await http.get(uri);
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final uri = Uri.parse('${AppConstants.baseUrl}/tasks/list_tasks.php')
+        .replace(queryParameters: {
+      'start_date': startDate,
+      'end_date': endDate,
+      'page': page.toString(),
+      'limit': limit.toString(),
+    });
+    final response =
+        await _client.get(uri, headers: await _requiredAuthHeaders());
+    final body = _parseBody(response.body);
 
     final isSuccess = body['status'] == true || body['success'] == true;
     if (response.statusCode == 200 && isSuccess) {
       return TaskHistoryResponse.fromJson(
-          body['data'] as Map<String, dynamic>);
-    } else {
-      throw Exception(body['message'] ?? 'Gagal memuat daftar tugas.');
+        body['data'] as Map<String, dynamic>,
+      );
     }
+    throw Exception(await _errorMessage(
+      response,
+      body,
+      'Gagal memuat daftar tugas.',
+    ));
   }
 
   Future<DailyTaskDetail> getTaskDetail({
-    required int userId,
     required int taskId,
   }) async {
-    final uri = Uri.parse(
-      '${AppConstants.baseUrl}/tasks/task_detail.php'
-      '?user_id=$userId&task_id=$taskId',
-    );
-    final response = await http.get(uri);
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final uri = Uri.parse('${AppConstants.baseUrl}/tasks/task_detail.php')
+        .replace(queryParameters: {
+      'task_id': taskId.toString(),
+    });
+    final response =
+        await _client.get(uri, headers: await _requiredAuthHeaders());
+    final body = _parseBody(response.body);
 
     final isSuccess = body['status'] == true || body['success'] == true;
     if (response.statusCode == 200 && isSuccess) {
       return DailyTaskDetail.fromJson(
-          body['data']['task'] as Map<String, dynamic>);
-    } else {
-      throw Exception(body['message'] ?? 'Gagal memuat detail pekerjaan.');
+        body['data']['task'] as Map<String, dynamic>,
+      );
     }
+    throw Exception(await _errorMessage(
+      response,
+      body,
+      'Gagal memuat detail pekerjaan.',
+    ));
   }
 
   Future<void> submitTask({
-    required int userId,
     required String title,
     required String description,
     String? attachmentName,
     String? attachmentBase64,
   }) async {
     final uri = Uri.parse('${AppConstants.baseUrl}/tasks/submit_task.php');
-    final response = await http.post(
+    final response = await _client.post(
       uri,
-      headers: {'Content-Type': 'application/json'},
+      headers: await _requiredAuthHeaders(),
       body: jsonEncode({
-        'user_id': userId,
         'title': title,
         'description': description,
         'attachment_name': attachmentName ?? '',
@@ -67,12 +107,15 @@ class TaskService {
       }),
     );
 
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    final body = _parseBody(response.body);
     final isSuccess = body['status'] == true || body['success'] == true;
     final isHttpOk = response.statusCode == 200 || response.statusCode == 201;
-
     if (!isHttpOk || !isSuccess) {
-      throw Exception(body['message'] ?? 'Gagal menyimpan tugas.');
+      throw Exception(await _errorMessage(
+        response,
+        body,
+        'Gagal menyimpan tugas.',
+      ));
     }
   }
 }

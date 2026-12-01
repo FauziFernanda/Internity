@@ -1,9 +1,9 @@
 <?php
 
-// Ubah menjadi true setelah mengisi BREVO_API_KEY dan BREVO_SENDER_EMAIL di bawah
+// Copy credentials into the server environment; never commit live API keys.
 define('BREVO_ENABLED', false);
-define('BREVO_API_KEY', 'xkeysib-ISI_API_KEY_BREVO_ANDA_DI_SINI');
-define('BREVO_SENDER_EMAIL', 'emailpengirim@gmail.com'); // Wajib sama dengan Sender yang diverifikasi di Brevo
+define('BREVO_API_KEY', '');
+define('BREVO_SENDER_EMAIL', '');
 define('BREVO_SENDER_NAME', 'SISMEDIKA Intern System');
 
 function sendOtpEmail(string $toEmail, string $namaLengkap, string $otpCode): array
@@ -23,11 +23,12 @@ function sendOtpEmail(string $toEmail, string $namaLengkap, string $otpCode): ar
         ];
     }
 
+    $safeNamaLengkap = htmlspecialchars($namaLengkap, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $subject = "Kode OTP Login SISMEDIKA Intern: {$otpCode}";
     $htmlBody = "
     <div style='font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px;'>
         <h2 style='color: #1A64E8; margin-top: 0;'>Verifikasi Login SISMEDIKA</h2>
-        <p style='color: #334155;'>Halo <strong>{$namaLengkap}</strong>,</p>
+        <p style='color: #334155;'>Halo <strong>{$safeNamaLengkap}</strong>,</p>
         <p style='color: #334155;'>Gunakan kode OTP berikut untuk masuk ke aplikasi <strong>SISMEDIKA Intern</strong>:</p>
         <div style='background: #EFF6FF; border: 1px dashed #1A64E8; padding: 16px; text-align: center; border-radius: 8px; margin: 20px 0;'>
             <span style='font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #0F172A;'>{$otpCode}</span>
@@ -55,7 +56,7 @@ function sendOtpEmail(string $toEmail, string $namaLengkap, string $otpCode): ar
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_POST           => true,
         CURLOPT_TIMEOUT        => 15,
-        CURLOPT_SSL_VERIFYPEER => false, // Menghindari error sertifikat SSL lokal pada XAMPP Windows
+        CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_HTTPHEADER     => [
             'accept: application/json',
             'api-key: ' . BREVO_API_KEY,

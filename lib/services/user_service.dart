@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../core/constants.dart';
 import '../models/user_model.dart';
+import 'auth_service.dart';
 
 class UserService {
   final Dio _dio = Dio(
@@ -17,6 +18,7 @@ class UserService {
       final response = await _dio.get(
         '/users/index.php',
         queryParameters: search.isNotEmpty ? {'search': search} : null,
+        options: Options(headers: await AuthService().getAuthHeaders()),
       );
 
       final body = response.data;
@@ -27,7 +29,7 @@ class UserService {
         throw Exception(body['message'] ?? 'Gagal mengambil data user.');
       }
     } on DioException catch (e) {
-      throw Exception(_handleDioError(e));
+      throw Exception(await _handleDioError(e));
     }
   }
 
@@ -44,6 +46,7 @@ class UserService {
           'email': email,
           'role': role,
         },
+        options: Options(headers: await AuthService().getAuthHeaders()),
       );
 
       final body = response.data;
@@ -53,7 +56,7 @@ class UserService {
         throw Exception(body['message'] ?? 'Gagal menambahkan user.');
       }
     } on DioException catch (e) {
-      throw Exception(_handleDioError(e));
+      throw Exception(await _handleDioError(e));
     }
   }
 
@@ -72,6 +75,7 @@ class UserService {
           'email': email,
           'role': role,
         },
+        options: Options(headers: await AuthService().getAuthHeaders()),
       );
 
       final body = response.data;
@@ -81,7 +85,7 @@ class UserService {
         throw Exception(body['message'] ?? 'Gagal memperbarui user.');
       }
     } on DioException catch (e) {
-      throw Exception(_handleDioError(e));
+      throw Exception(await _handleDioError(e));
     }
   }
 
@@ -90,6 +94,7 @@ class UserService {
       final response = await _dio.post(
         '/users/delete.php',
         data: {'id': id},
+        options: Options(headers: await AuthService().getAuthHeaders()),
       );
 
       final body = response.data;
@@ -99,14 +104,19 @@ class UserService {
         throw Exception(body['message'] ?? 'Gagal menghapus user.');
       }
     } on DioException catch (e) {
-      throw Exception(_handleDioError(e));
+      throw Exception(await _handleDioError(e));
     }
   }
 
-  String _handleDioError(DioException e) {
-    if (e.response != null && e.response?.data is Map) {
-      return e.response?.data['message'] ?? 'Terjadi kesalahan pada server.';
-    }
-    return 'Tidak dapat terhubung ke server XAMPP. Pastikan Apache aktif.';
+  Future<String> _handleDioError(DioException e) async {
+    final response = e.response;
+    final body = response?.data;
+    return AuthService().messageForHttpError(
+      statusCode: response?.statusCode,
+      serverMessage: body is Map ? body['message']?.toString() : null,
+      fallback: response == null
+          ? 'Tidak dapat terhubung ke server XAMPP. Pastikan Apache aktif.'
+          : 'Terjadi kesalahan pada server.',
+    );
   }
 }

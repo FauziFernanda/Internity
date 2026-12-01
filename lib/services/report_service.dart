@@ -46,13 +46,11 @@ class ReportService {
     Map<String, dynamic> body,
     String fallbackMsg,
   ) async {
-    if (statusCode == 401) {
-      await AuthService().logout();
-      throw Exception(
-        body['message'] ?? 'Sesi login tidak valid atau berakhir. Silakan login kembali.',
-      );
-    }
-    throw Exception(body['message'] ?? fallbackMsg);
+    throw Exception(await AuthService().messageForHttpError(
+      statusCode: statusCode,
+      serverMessage: body['message']?.toString(),
+      fallback: fallbackMsg,
+    ));
   }
 
   String _formatDioError(DioException e) {
@@ -182,6 +180,15 @@ class ReportService {
     } on DioException catch (e) {
       if (await file.exists()) {
         await file.delete();
+      }
+      final response = e.response;
+      final body = response?.data;
+      if (response?.statusCode == 401 || response?.statusCode == 403) {
+        throw Exception(await AuthService().messageForHttpError(
+          statusCode: response?.statusCode,
+          serverMessage: body is Map ? body['message']?.toString() : null,
+          fallback: 'Gagal mengunduh file laporan Excel.',
+        ));
       }
       throw Exception(_formatDioError(e));
     }

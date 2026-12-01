@@ -1,15 +1,14 @@
 <?php
-require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
 date_default_timezone_set('Asia/Jakarta');
+
+$user = requireAuthenticatedRole($pdo, ['Intern'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
 }
 
-$userId = (int) ($_GET['user_id'] ?? 0);
-if ($userId <= 0) {
-    jsonResponse(false, 'Parameter user_id tidak valid.', null, 400);
-}
+$userId = (int) $user['id'];
 
 /**
  * Mencatat status 'Alfa' secara otomatis pada hari kerja (Senin-Jumat)
@@ -105,5 +104,6 @@ try {
         'logs'        => $logs,
     ], 200);
 } catch (PDOException $e) {
-    jsonResponse(false, 'Gagal memuat data kehadiran: ' . $e->getMessage(), null, 500);
+    error_log('Today attendance database error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

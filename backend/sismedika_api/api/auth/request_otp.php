@@ -12,13 +12,17 @@ if (!is_array($input)) {
     $input = $_POST;
 }
 
-$email = strtolower(trim((string) ($input['email'] ?? '')));
-if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+$email = strtolower(inputString($input['email'] ?? null));
+if ($email === '') {
+    jsonResponse(false, 'Format alamat email tidak valid.', null, 400);
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     jsonResponse(false, 'Format alamat email tidak valid.', null, 400);
 }
 
 try {
-    $stmt = $pdo->prepare('SELECT id, nama_lengkap, email, role FROM users WHERE email = :email LIMIT 1');
+    $pdo->beginTransaction();
+    $stmt = $pdo->prepare('SELECT id, nama_lengkap, email, role, otp_code, otp_expires_at, otp_attempts FROM users WHERE email = :email LIMIT 1 FOR UPDATE');
     $stmt->execute([':email' => $email]);
     $user = $stmt->fetch();
 
@@ -26,8 +30,17 @@ try {
         jsonResponse(false, 'Email tidak terdaftar dalam whitelist SISMEDIKA.', null, 404);
     }
 
+    $otpExpires = !empty($user['otp_expires_at']) ? strtotime($user['otp_expires_at']) : false;
+    if ((int) $user['otp_attempts'] >= 3 && $otpExpires !== false && $otpExpires > time()) {
+        jsonResponse(false, 'Terlalu banyak percobaan. Silakan coba kembali setelah 15 menit.', null, 429);
+    }
+    if (!empty($user['otp_code']) && $otpExpires !== false && $otpExpires > time()) {
+        jsonResponse(false, 'Permintaan OTP sebelumnya masih aktif. Silakan coba kembali setelah satu menit.', null, 429);
+    }
+
     // Generate 4 digit kode OTP (0000 - 9999) dengan masa berlaku 1 menit (60 detik)
     $otpCode   = str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
+    $otpHash   = password_hash($otpCode, PASSWORD_DEFAULT);
     $expiresAt = date('Y-m-d H:i:s', time() + 60);
 
     $upd = $pdo->prepare('
@@ -38,25 +51,28 @@ try {
         WHERE id = :id
     ');
     $upd->execute([
-        ':otp_code'   => $otpCode,
+        ':otp_code'   => $otpHash,
         ':expires_at' => $expiresAt,
         ':id'         => $user['id'],
     ]);
+    $pdo->commit();
 
-    $isSmtpEnabled = !defined('SMTP_ENABLED') || SMTP_ENABLED === true;
-    if ($isSmtpEnabled) {
-        sendOtpEmail($user['email'], $user['nama_lengkap'], $otpCode);
+    $mailResult = sendOtpEmail($user['email'], $user['nama_lengkap'], $otpCode);
+    if (empty($mailResult['sent'])) {
+        error_log('OTP email delivery failed for user id ' . (int) $user['id'] . ': ' . ($mailResult['message'] ?? 'unknown error'));
+        jsonResponse(false, 'Kode OTP tidak dapat dikirim saat ini. Silakan coba kembali nanti.', null, 503);
     }
 
     $responseData = [
         'email'      => $user['email'],
         'expires_in' => 60,
     ];
-    if (!$isSmtpEnabled) {
-        $responseData['dev_otp'] = $otpCode;
-    }
 
     jsonResponse(true, 'Kode OTP 4 digit berhasil dikirim ke email Anda (berlaku 1 menit).', $responseData, 200);
 } catch (Exception $e) {
-    jsonResponse(false, 'Gagal mengirim kode OTP: ' . $e->getMessage(), null, 500);
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log('OTP request error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

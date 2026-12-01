@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/user_model.dart';
+import '../../services/attendance_service.dart';
 import '../../services/task_service.dart';
 
 class AddTaskScreen extends StatefulWidget {
@@ -17,12 +18,16 @@ class AddTaskScreen extends StatefulWidget {
 
 class _AddTaskScreenState extends State<AddTaskScreen> {
   final TaskService _taskService = TaskService();
+  final AttendanceService _attendanceService = AttendanceService();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
 
   late final DateTime _openedDate;
   late final String _initialDateIso;
   bool _isSubmitting = false;
+  bool _isCheckingAttendance = true;
+  bool _canSubmitTask = false;
+  String? _attendanceError;
 
   String? _attachmentName;
   String? _attachmentBase64;
@@ -33,6 +38,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     super.initState();
     _openedDate = DateTime.now();
     _initialDateIso = DateFormat('yyyy-MM-dd').format(_openedDate);
+    _checkAttendance();
   }
 
   @override
@@ -44,6 +50,30 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
   String get _formattedTodayDate =>
       DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_openedDate);
+
+  Future<bool> _checkAttendance() async {
+    try {
+      final summary = await _attendanceService.getTodaySummary();
+      final allowed = summary.today?.isValidForTaskOn(_initialDateIso) ?? false;
+      if (mounted) {
+        setState(() {
+          _canSubmitTask = allowed;
+          _attendanceError = null;
+          _isCheckingAttendance = false;
+        });
+      }
+      return allowed;
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _canSubmitTask = false;
+          _attendanceError = e.toString().replaceFirst('Exception: ', '');
+          _isCheckingAttendance = false;
+        });
+      }
+      return false;
+    }
+  }
 
   String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
@@ -68,7 +98,8 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Format lampiran harus berupa PDF atau Word (.doc, .docx).'),
+          content:
+              Text('Format lampiran harus berupa PDF atau Word (.doc, .docx).'),
           backgroundColor: Color(0xFFDC2626),
         ),
       );
@@ -132,6 +163,19 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
       return;
     }
 
+    final attendanceReady = await _checkAttendance();
+    if (!mounted) return;
+    if (!attendanceReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Tugas hanya dapat dikirim setelah Clock In dan Clock Out yang valid hari ini.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
+
     final title = _titleController.text.trim();
     final description = _descriptionController.text.trim();
 
@@ -158,7 +202,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     setState(() => _isSubmitting = true);
     try {
       await _taskService.submitTask(
-        userId: widget.user.id,
         title: title,
         description: description,
         attachmentName: _attachmentName,
@@ -187,8 +230,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isPdf =
-        (_attachmentName ?? '').toLowerCase().endsWith('.pdf');
+    final bool isPdf = (_attachmentName ?? '').toLowerCase().endsWith('.pdf');
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FB),
@@ -319,7 +361,8 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     enabled: false,
-                    controller: TextEditingController(text: _formattedTodayDate),
+                    controller:
+                        TextEditingController(text: _formattedTodayDate),
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -555,11 +598,31 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
             ),
             const SizedBox(height: 22),
 
+            if (_isCheckingAttendance || !_canSubmitTask)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  _isCheckingAttendance
+                      ? 'Memeriksa presensi hari ini...'
+                      : _attendanceError ??
+                          'Tugas hanya dapat diisi setelah Clock In dan Clock Out hari ini tercatat.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFFB45309),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+
             // 5. Tombol Submit Tugas
             SizedBox(
               height: 52,
               child: ElevatedButton.icon(
-                onPressed: _isSubmitting ? null : _submitTask,
+                onPressed:
+                    _isSubmitting || _isCheckingAttendance || !_canSubmitTask
+                        ? null
+                        : _submitTask,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF1A64E8),
                   foregroundColor: Colors.white,

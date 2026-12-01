@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
+
+requireAuthenticatedRole($pdo, ['Admin'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
@@ -10,9 +13,9 @@ if (!is_array($input)) {
     $input = $_POST;
 }
 
-$namaLengkap = trim($input['nama_lengkap'] ?? '');
-$email       = strtolower(trim($input['email'] ?? ''));
-$role        = trim($input['role'] ?? '');
+$namaLengkap = inputString($input['nama_lengkap'] ?? null);
+$email       = strtolower(inputString($input['email'] ?? null));
+$role        = inputString($input['role'] ?? null);
 
 if ($namaLengkap === '' || $email === '' || $role === '') {
     jsonResponse(false, 'Nama lengkap, email, dan role wajib diisi.', null, 400);
@@ -43,5 +46,6 @@ try {
         'role'         => $role,
     ], 201);
 } catch (PDOException $e) {
-    jsonResponse(false, 'Gagal menambahkan user: ' . $e->getMessage(), null, 500);
+    error_log('User creation error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

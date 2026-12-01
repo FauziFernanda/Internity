@@ -44,7 +44,6 @@ class ListTaskScreenState extends State<ListTaskScreen> {
 
     try {
       final res = await _taskService.getTaskHistory(
-        userId: widget.user.id,
         startDate: DateFormat('yyyy-MM-dd').format(_startDate),
         endDate: DateFormat('yyyy-MM-dd').format(_endDate),
         page: _currentPage,
@@ -115,13 +114,15 @@ class ListTaskScreenState extends State<ListTaskScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Color(0xFF64748B))),
+            child:
+                const Text('Batal', style: TextStyle(color: Color(0xFF64748B))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -165,7 +166,6 @@ class ListTaskScreenState extends State<ListTaskScreen> {
       ),
       builder: (ctx) {
         return _TaskDetailBottomSheet(
-          userId: widget.user.id,
           dayItem: item,
           basicTask: basicTask,
           formattedDate: _formatCardDate(item.date),
@@ -199,18 +199,18 @@ class ListTaskScreenState extends State<ListTaskScreen> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: ClipRRect(
-                     borderRadius: BorderRadius.circular(6),
-                     child: Image.asset(
-                       'assets/images/logo_sismedika.png',
-                       fit: BoxFit.contain,
-                       errorBuilder: (_, __, ___) => const Icon(
-                         Icons.local_hospital_outlined,
-                         color: Color(0xFF1A64E8),
-                         size: 21,
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.asset(
+                          'assets/images/logo_sismedika.png',
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.local_hospital_outlined,
+                            color: Color(0xFF1A64E8),
+                            size: 21,
+                          ),
+                        ),
                       ),
-                     ),
                     ),
-                  ),
                     const SizedBox(width: 10),
                     const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,7 +375,8 @@ class ListTaskScreenState extends State<ListTaskScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                child: const Icon(Icons.search_rounded, size: 20),
+                                child:
+                                    const Icon(Icons.search_rounded, size: 20),
                               ),
                             ),
                           ],
@@ -390,8 +391,8 @@ class ListTaskScreenState extends State<ListTaskScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Center(
-                        child: CircularProgressIndicator(
-                            color: Color(0xFF1A64E8)),
+                        child:
+                            CircularProgressIndicator(color: Color(0xFF1A64E8)),
                       ),
                     )
                   else if (_items.isEmpty)
@@ -532,7 +533,9 @@ class ListTaskScreenState extends State<ListTaskScreen> {
     } else if (status == 'Sakit') {
       emptyTaskNote = 'Tidak ada task (Sakit)';
     } else if (status == 'Hadir') {
-      emptyTaskNote = 'Belum ada task';
+      emptyTaskNote = item.clockInTime == null || item.clockOutTime == null
+          ? 'Tugas hanya dapat diisi setelah Clock In dan Clock Out'
+          : 'Belum ada task';
     } else if (status == 'Belum Absen') {
       emptyTaskNote = 'Belum melakukan absensi hari ini';
     }
@@ -677,14 +680,12 @@ class ListTaskScreenState extends State<ListTaskScreen> {
 
 /// Modal Bottom Sheet untuk menampilkan Detail Pekerjaan & Membuka Lampiran PDF/Word
 class _TaskDetailBottomSheet extends StatefulWidget {
-  final int userId;
   final DailyTaskDayItem dayItem;
   final DailyTaskDetail basicTask;
   final String formattedDate;
   final TaskService taskService;
 
   const _TaskDetailBottomSheet({
-    required this.userId,
     required this.dayItem,
     required this.basicTask,
     required this.formattedDate,
@@ -704,7 +705,6 @@ class _TaskDetailBottomSheetState extends State<_TaskDetailBottomSheet> {
 
     try {
       final detail = await widget.taskService.getTaskDetail(
-        userId: widget.userId,
         taskId: widget.basicTask.id,
       );
 
@@ -713,9 +713,8 @@ class _TaskDetailBottomSheetState extends State<_TaskDetailBottomSheet> {
         throw Exception('File lampiran tidak ditemukan di server.');
       }
 
-      final rawBase64 = base64Data.contains(',')
-          ? base64Data.split(',').last
-          : base64Data;
+      final rawBase64 =
+          base64Data.contains(',') ? base64Data.split(',').last : base64Data;
       final bytes = base64Decode(rawBase64);
 
       final tempDir = await getTemporaryDirectory();
@@ -808,7 +807,6 @@ class _TaskDetailBottomSheetState extends State<_TaskDetailBottomSheet> {
             ),
           ),
           const Divider(height: 24, color: Color(0xFFE2E8F0)),
-
           const Text(
             'Judul Pekerjaan',
             style: TextStyle(
@@ -827,7 +825,6 @@ class _TaskDetailBottomSheetState extends State<_TaskDetailBottomSheet> {
             ),
           ),
           const SizedBox(height: 16),
-
           const Text(
             'Keterangan Pekerjaan',
             style: TextStyle(
@@ -854,7 +851,6 @@ class _TaskDetailBottomSheetState extends State<_TaskDetailBottomSheet> {
             ),
           ),
           const SizedBox(height: 16),
-
           const Text(
             'Lampiran Dokumen',
             style: TextStyle(
@@ -948,7 +944,6 @@ class _TaskDetailBottomSheetState extends State<_TaskDetailBottomSheet> {
               ),
             ),
           const SizedBox(height: 20),
-
           SizedBox(
             height: 48,
             child: ElevatedButton(

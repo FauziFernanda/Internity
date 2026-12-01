@@ -20,7 +20,8 @@ class ClockInScreen extends StatefulWidget {
 
 class _ClockInScreenState extends State<ClockInScreen> {
   final AttendanceService _attendanceService = AttendanceService();
-  final TextEditingController _justificationController = TextEditingController();
+  final TextEditingController _justificationController =
+      TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
   DateTime _now = DateTime.now();
@@ -55,8 +56,7 @@ class _ClockInScreenState extends State<ClockInScreen> {
   bool get _isOutsideOffice =>
       _distanceMeters > AppConstants.geofenceRadiusMeters;
 
-  bool get _isLate =>
-      _now.hour > 8 || (_now.hour == 8 && _now.minute > 0);
+  bool get _isLate => _now.hour > 8 || (_now.hour == 8 && _now.minute > 0);
 
   int get _lateMinutes {
     if (!_isLate) return 0;
@@ -67,8 +67,7 @@ class _ClockInScreenState extends State<ClockInScreen> {
   String get _formattedDate =>
       DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_now);
 
-  String get _formattedTime =>
-      '${DateFormat('HH:mm').format(_now)} WIB';
+  String get _formattedTime => '${DateFormat('HH:mm').format(_now)} WIB';
 
   Future<void> _detectLocation() async {
     setState(() => _isLocating = true);
@@ -182,7 +181,8 @@ class _ClockInScreenState extends State<ClockInScreen> {
       if (_selfieBase64 == null || _selfieBase64!.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Foto wajah di lokasi wajib diambil terlebih dahulu.'),
+            content:
+                Text('Foto wajah di lokasi wajib diambil terlebih dahulu.'),
             backgroundColor: Color(0xFFDC2626),
           ),
         );
@@ -193,7 +193,6 @@ class _ClockInScreenState extends State<ClockInScreen> {
     setState(() => _isSubmitting = true);
     try {
       await _attendanceService.submitClockIn(
-        userId: widget.user.id,
         latitude: _currentLat,
         longitude: _currentLng,
         justification:
@@ -284,7 +283,8 @@ class _ClockInScreenState extends State<ClockInScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.circle, size: 8, color: Color(0xFF1A64E8)),
+                      const Icon(Icons.circle,
+                          size: 8, color: Color(0xFF1A64E8)),
                       const SizedBox(width: 6),
                       Text(
                         _formattedTime,
@@ -513,7 +513,8 @@ class _ClockInScreenState extends State<ClockInScreen> {
                                 ? const SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
                                   )
                                 : const Icon(Icons.sync_rounded,
                                     size: 18, color: Color(0xFF334155)),
@@ -715,7 +716,8 @@ class _ClockInScreenState extends State<ClockInScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.circle, size: 8, color: Color(0xFF1A64E8)),
+                            Icon(Icons.circle,
+                                size: 8, color: Color(0xFF1A64E8)),
                             SizedBox(width: 6),
                             Text(
                               'Form Justifikasi Presensi',

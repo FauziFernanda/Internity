@@ -65,7 +65,8 @@ class _IzinCutiScreenState extends State<IzinCutiScreen> {
     if (_documentBase64 == null || _documentBase64!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Silakan unggah foto bukti dokumentasi terlebih dahulu.'),
+          content:
+              Text('Silakan unggah foto bukti dokumentasi terlebih dahulu.'),
           backgroundColor: Color(0xFFDC2626),
         ),
       );
@@ -75,7 +76,6 @@ class _IzinCutiScreenState extends State<IzinCutiScreen> {
     setState(() => _isSubmitting = true);
     try {
       await _attendanceService.submitLeaveRequest(
-        userId: widget.user.id,
         status: _selectedReason,
         documentBase64: _documentBase64!,
       );

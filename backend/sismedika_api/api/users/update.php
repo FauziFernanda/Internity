@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
+
+requireAuthenticatedRole($pdo, ['Admin'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
@@ -10,10 +13,11 @@ if (!is_array($input)) {
     $input = $_POST;
 }
 
-$id          = (int) ($input['id'] ?? 0);
-$namaLengkap = trim($input['nama_lengkap'] ?? '');
-$email       = strtolower(trim($input['email'] ?? ''));
-$role        = trim($input['role'] ?? '');
+$idValue     = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+$id          = $idValue === false ? 0 : (int) $idValue;
+$namaLengkap = inputString($input['nama_lengkap'] ?? null);
+$email       = strtolower(inputString($input['email'] ?? null));
+$role        = inputString($input['role'] ?? null);
 
 if ($id <= 0 || $namaLengkap === '' || $email === '' || $role === '') {
     jsonResponse(false, 'Data tidak lengkap.', null, 400);
@@ -44,5 +48,6 @@ try {
         'role'         => $role,
     ]);
 } catch (PDOException $e) {
-    jsonResponse(false, 'Gagal memperbarui user: ' . $e->getMessage(), null, 500);
+    error_log('User update error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

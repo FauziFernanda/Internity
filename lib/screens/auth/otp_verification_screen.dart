@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../models/user_model.dart';
@@ -11,13 +11,11 @@ import '../hrd/hrd_main_screen.dart';
 class OtpVerificationScreen extends StatefulWidget {
   final String email;
   final int expiresInSeconds;
-  final String? devOtp;
 
   const OtpVerificationScreen({
     super.key,
     required this.email,
     this.expiresInSeconds = 60,
-    this.devOtp,
   });
 
   @override
@@ -33,7 +31,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   Timer? _countdownTimer;
   late int _remainingSeconds;
-  String? _currentDevOtp;
   bool _isVerifying = false;
   bool _isResending = false;
   String? _errorMessage;
@@ -42,7 +39,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   void initState() {
     super.initState();
     _remainingSeconds = widget.expiresInSeconds;
-    _currentDevOtp = widget.devOtp;
     _startTimer();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -181,7 +177,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
       setState(() {
         _remainingSeconds = result.expiresIn;
-        _currentDevOtp = result.devOtp;
       });
       _startTimer();
 
@@ -263,53 +258,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  if (_currentDevOtp != null && _currentDevOtp!.isNotEmpty) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFBFDBFE)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.developer_mode_rounded,
-                              size: 18, color: Color(0xFF1A64E8)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Mode Dev OTP: $_currentDevOtp',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1E40AF),
-                              ),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => _fillOtp(_currentDevOtp!),
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: const Text(
-                              'Isi Otomatis',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF1A64E8),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-
                   // Kartu 4 Kotak OTP
                   Container(
                     padding: const EdgeInsets.all(20),
@@ -385,7 +333,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           }),
                         ),
                         const SizedBox(height: 18),
-
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -412,7 +359,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           ],
                         ),
                         const SizedBox(height: 18),
-
                         SizedBox(
                           height: 50,
                           child: ElevatedButton.icon(
@@ -446,7 +392,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             ),
                           ),
                         ),
-
                         if (_errorMessage != null) ...[
                           const SizedBox(height: 14),
                           Container(

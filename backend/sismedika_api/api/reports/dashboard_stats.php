@@ -9,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 requireAuthenticatedRole($pdo, ['HRD', 'Admin'], true);
 
-$period      = strtolower(trim((string) ($_GET['period'] ?? 'harian')));
-$anchorDate  = trim((string) ($_GET['date'] ?? date('Y-m-d')));
+$period      = strtolower(inputString($_GET['period'] ?? 'harian'));
+$anchorDate  = inputString($_GET['date'] ?? date('Y-m-d'));
 $today       = date('Y-m-d');
 $currentHour = (int) date('H');
 

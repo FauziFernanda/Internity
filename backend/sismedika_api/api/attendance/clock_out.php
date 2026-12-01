@@ -1,6 +1,8 @@
 <?php
-require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
 date_default_timezone_set('Asia/Jakarta');
+
+$user = requireAuthenticatedRole($pdo, ['Intern'], true);
 
 const WORK_END_TIME = '17:00:00';
 
@@ -13,10 +15,7 @@ if (!is_array($input)) {
     $input =$_POST;
 }
 
-$userId = (int) ($input['user_id'] ?? 0);
-if ($userId <= 0) {
-    jsonResponse(false, 'Parameter user_id tidak valid.', null, 400);
-}
+$userId = (int) $user['id'];
 
 try {
     $today = date('Y-m-d');$nowTime = date('H:i:s');
@@ -55,6 +54,7 @@ try {
     ]);
 
     jsonResponse(true, 'Clock Out berhasil dicatat.', [
-        'clock_out_time' => $nowTime, ], 200); } catch (PDOException$e) {
-    jsonResponse(false, 'Gagal menyimpan Clock Out: ' . $e->getMessage(), null, 500);
+        'clock_out_time' => $nowTime, ], 200);         } catch (PDOException $e) {
+            error_log('Clock Out database error: ' . $e->getMessage());
+            jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

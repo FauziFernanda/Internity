@@ -33,10 +33,11 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
+    final emailRegex = RegExp(r'');
     if (!emailRegex.hasMatch(email)) {
       setState(() {
-        _errorMessage = 'Format email tidak valid. Periksa kembali alamat email Anda.';
+        _errorMessage =
+            'Format email tidak valid. Periksa kembali alamat email Anda.';
       });
       return;
     }
@@ -56,7 +57,6 @@ class _LoginScreenState extends State<LoginScreen> {
           builder: (_) => OtpVerificationScreen(
             email: result.email,
             expiresInSeconds: result.expiresIn,
-            devOtp: result.devOtp,
           ),
         ),
       );
@@ -83,14 +83,16 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         content: Text(
           content,
-          style: const TextStyle(color: Color(0xFF475569), fontSize: 13.5, height: 1.5),
+          style: const TextStyle(
+              color: Color(0xFF475569), fontSize: 13.5, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Mengerti',
-              style: TextStyle(color: Color(0xFF1A64E8), fontWeight: FontWeight.w600),
+              style: TextStyle(
+                  color: Color(0xFF1A64E8), fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -143,7 +145,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           decoration: BoxDecoration(
                             color: const Color(0xFF1A64E8),
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFF6F8FB), width: 2),
+                            border: Border.all(
+                                color: const Color(0xFFF6F8FB), width: 2),
                           ),
                         ),
                       ),
@@ -153,7 +156,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Badge Pill: SISMEDIKA INTERN
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                     decoration: BoxDecoration(
                       color: const Color(0xFFE0E7FF),
                       borderRadius: BorderRadius.circular(20),
@@ -333,7 +337,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   )
                                 : const Icon(Icons.login_rounded, size: 20),
                             label: Text(
-                              _isLoading ? 'Mengirim Kode OTP...' : 'Masuk dengan Email',
+                              _isLoading
+                                  ? 'Mengirim Kode OTP...'
+                                  : 'Masuk dengan Email',
                               style: const TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
@@ -362,7 +368,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const Text(
                                         'Akses Gagal Ditemukan',
@@ -385,7 +392,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                                 InkWell(
-                                  onTap: () => setState(() => _errorMessage = null),
+                                  onTap: () =>
+                                      setState(() => _errorMessage = null),
                                   child: const Icon(
                                     Icons.close_rounded,
                                     size: 18,
@@ -403,7 +411,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Banner Bantuan Pendaftaran Email
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(14),
@@ -465,12 +474,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTap: () => _showInfoDialog(
                           'Panduan Masuk',
                           '1. Masukkan alamat email yang telah didaftarkan Admin.\n'
-                          '2. Klik "Masuk dengan Email" untuk menerima kode OTP 4 digit.\n'
-                          '3. Masukkan kode OTP dari kotak masuk email Anda (berlaku 1 menit).',
+                              '2. Klik "Masuk dengan Email" untuk menerima kode OTP 4 digit.\n'
+                              '3. Masukkan kode OTP dari kotak masuk email Anda (berlaku 1 menit).',
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.menu_book_outlined, size: 15, color: Color(0xFF64748B)),
+                            Icon(Icons.menu_book_outlined,
+                                size: 15, color: Color(0xFF64748B)),
                             SizedBox(width: 5),
                             Text(
                               'Panduan',
@@ -485,7 +495,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('â€¢', style: TextStyle(color: Color(0xFFCBD5E1))),
+                        child: Text('',
+                            style: TextStyle(color: Color(0xFFCBD5E1))),
                       ),
                       InkWell(
                         onTap: () => _showInfoDialog(
@@ -494,7 +505,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.support_agent_rounded, size: 15, color: Color(0xFF64748B)),
+                            Icon(Icons.support_agent_rounded,
+                                size: 15, color: Color(0xFF64748B)),
                             SizedBox(width: 5),
                             Text(
                               'Bantuan IT',
@@ -513,7 +525,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Footer Aplikasi
                   const Text(
-                    'SISMEDIKA MOBILE V2.4.0 â€¢ ENTERPRISE ATTENDANCE',
+                    'SISMEDIKA MOBILE INTERNITY',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10.5,
@@ -526,7 +538,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.verified_user, size: 12, color: Color(0xFF94A3B8)),
+                      Icon(Icons.verified_user,
+                          size: 12, color: Color(0xFF94A3B8)),
                       SizedBox(width: 4),
                       Text(
                         'Sistem Presensi Berbasis Klinis Terpadu',

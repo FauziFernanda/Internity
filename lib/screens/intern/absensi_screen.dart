@@ -91,10 +91,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   bool get _hasClockedOutToday {
     if (_todayRecord == null) return false;
     final todayIso = DateFormat('yyyy-MM-dd').format(_now);
-    final isTodayRecord = _todayRecord!.attendanceDate == todayIso;
-    final hasClockedOut = _todayRecord!.clockOutTime != null &&
-        _todayRecord!.clockOutTime!.trim().isNotEmpty;
-    return isTodayRecord && hasClockedOut;
+    return _todayRecord!.isValidForTaskOn(todayIso);
   }
 
   bool get _hasSubmittedTaskToday {
@@ -107,7 +104,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   Future<void> _loadAttendance() async {
     setState(() => _isLoading = true);
     try {
-      final summary = await _attendanceService.getTodaySummary(widget.user.id);
+      final summary = await _attendanceService.getTodaySummary();
       if (!mounted) return;
       setState(() {
         _todayRecord = summary.today;
@@ -130,7 +127,6 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
     try {
       final todayIso = DateFormat('yyyy-MM-dd').format(_now);
       final res = await _taskService.getTaskHistory(
-        userId: widget.user.id,
         startDate: todayIso,
         endDate: todayIso,
         page: 1,
@@ -146,8 +142,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
   String get _formattedIndonesianDate =>
       DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(_now);
 
-  String get _formattedDigitalClock =>
-      DateFormat('HH:mm:ss').format(_now);
+  String get _formattedDigitalClock => DateFormat('HH:mm:ss').format(_now);
 
   void _showLogoutDialog() {
     showDialog(
@@ -165,13 +160,15 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Color(0xFF64748B))),
+            child:
+                const Text('Batal', style: TextStyle(color: Color(0xFF64748B))),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFDC2626),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () async {
               Navigator.pop(ctx);
@@ -313,7 +310,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text('Konfirmasi Clock Out',
               style: TextStyle(fontWeight: FontWeight.w700)),
           content: Text('Catat jam pulang sekarang ($currentMinute WIB)?'),
@@ -337,7 +335,7 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
       if (confirm == true) {
         setState(() => _isClockingOut = true);
         try {
-          await _attendanceService.submitClockOut(widget.user.id);
+          await _attendanceService.submitClockOut();
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -425,7 +423,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                         : ListView.separated(
                             controller: controller,
                             itemCount: _logs.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 10),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
                             itemBuilder: (_, idx) {
                               final item = _logs[idx];
                               final isNoClockIn = item.status == 'Izin' ||
@@ -448,13 +447,16 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF8FAFC),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  border: Border.all(
+                                      color: const Color(0xFFE2E8F0)),
                                 ),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           item.attendanceDate,
@@ -511,8 +513,15 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasClockedIn = _todayRecord?.clockInTime != null;
-    final bool hasClockedOut = _todayRecord?.clockOutTime != null;
+    final todayIso = DateFormat('yyyy-MM-dd').format(_now);
+    final bool hasClockedIn = _todayRecord != null &&
+        _todayRecord!.attendanceDate == todayIso &&
+        (_todayRecord!.status == 'Tepat Waktu' ||
+            _todayRecord!.status == 'Terlambat') &&
+        _todayRecord!.clockInTime != null &&
+        RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$')
+            .hasMatch(_todayRecord!.clockInTime!.trim());
+    final bool hasClockedOut = _hasClockedOutToday;
     final bool isLeaveOrAlfaToday = _todayRecord?.status == 'Izin' ||
         _todayRecord?.status == 'Sakit' ||
         _todayRecord?.status == 'Alfa';
@@ -860,7 +869,8 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                             final submitted = await Navigator.push<bool>(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => IzinCutiScreen(user: widget.user),
+                                builder: (_) =>
+                                    IzinCutiScreen(user: widget.user),
                               ),
                             );
                             if (submitted == true) {
@@ -963,19 +973,19 @@ class _AbsensiScreenState extends State<AbsensiScreen> {
                                     icon: Icons.logout_rounded,
                                     iconColor: const Color(0xFF64748B),
                                     label: 'Jam Pulang',
-                                    timeText: _todayRecord?.clockOutTime != null
+                                    timeText: hasClockedOut
                                         ? _todayRecord!.clockOutTime!
                                             .substring(0, 5)
                                         : '-- : --',
-                                    badgeText: _todayRecord?.clockOutTime != null
+                                    badgeText: hasClockedOut
                                         ? 'Selesai'
                                         : (isLeaveOrAlfaToday
                                             ? '-'
                                             : 'Menunggu'),
-                                    badgeBg: _todayRecord?.clockOutTime != null
+                                    badgeBg: hasClockedOut
                                         ? const Color(0xFFDCFCE7)
                                         : const Color(0xFFE2E8F0),
-                                    badgeFg: _todayRecord?.clockOutTime != null
+                                    badgeFg: hasClockedOut
                                         ? const Color(0xFF16A34A)
                                         : const Color(0xFF475569),
                                   ),

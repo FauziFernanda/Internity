@@ -21,7 +21,6 @@ class _ManagementUserScreenState extends State<ManagementUserScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   Timer? _debounce;
-  int _selectedNavIndex = 0;
 
   @override
   void initState() {
@@ -172,60 +171,7 @@ void _showLogoutDialog() {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FB),
-      body: SafeArea(
-        child: _selectedNavIndex == 0
-            ? _buildManagementBody()
-            : const Center(
-                child: Text(
-                  'Halaman Laporan HRD\n(Akan dibuat pada tahap berikutnya)',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 15),
-                ),
-              ),
-      ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _selectedNavIndex,
-          onTap: (index) => setState(() => _selectedNavIndex = index),
-          backgroundColor: Colors.white,
-          elevation: 0,
-          selectedItemColor: const Color(0xFF1A64E8),
-          unselectedItemColor: const Color(0xFF64748B),
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
-          items: const [
-            BottomNavigationBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Icon(Icons.manage_accounts_outlined),
-              ),
-              activeIcon: Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Icon(Icons.manage_accounts),
-              ),
-              label: 'Management User',
-            ),
-            BottomNavigationBarItem(
-              icon: Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Icon(Icons.description_outlined),
-              ),
-              activeIcon: Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Icon(Icons.description),
-              ),
-              label: 'Laporan',
-            ),
-          ],
-        ),
-      ),
-    );
+    return _buildManagementBody();
   }
 
   Widget _buildManagementBody() {

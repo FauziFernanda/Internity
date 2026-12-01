@@ -9,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 requireAuthenticatedRole($pdo, ['HRD', 'Admin'], true);
 
-$startDate   = trim((string) ($_GET['start_date'] ?? date('Y-m-01')));
-$endDate     = trim((string) ($_GET['end_date'] ?? date('Y-m-d')));
+$startDate   = inputString($_GET['start_date'] ?? date('Y-m-01'));
+$endDate     = inputString($_GET['end_date'] ?? date('Y-m-d'));
 $today       = date('Y-m-d');
 $currentHour = (int) date('H');
 

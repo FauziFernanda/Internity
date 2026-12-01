@@ -1,26 +1,26 @@
 <?php
-require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
 date_default_timezone_set('Asia/Jakarta');
+
+$user = requireAuthenticatedRole($pdo, ['Intern'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
 }
 
-$userId    = (int) ($_GET['user_id'] ?? 0);
-$startDate = trim((string) ($_GET['start_date'] ?? ''));
-$endDate   = trim((string) ($_GET['end_date'] ?? ''));
-$page      = max(1, (int) ($_GET['page'] ?? 1));
-$limit     = max(1, min(50, (int) ($_GET['limit'] ?? 5)));
-
-if ($userId <= 0) {
-    jsonResponse(false, 'Parameter user_id tidak valid.', null, 400);
-}
+$userId    = (int) $user['id'];
+$startDate = inputString($_GET['start_date'] ?? null);
+$endDate   = inputString($_GET['end_date'] ?? null);
+$pageValue = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+$limitValue = filter_var($_GET['limit'] ?? 5, FILTER_VALIDATE_INT);
+$page = max(1, $pageValue === false ? 1 : $pageValue);
+$limit = max(1, min(50, $limitValue === false ? 5 : $limitValue));
 
 $today = date('Y-m-d');
-if ($startDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $startDate)) {
+if ($startDate === '' || !isStrictValidDate($startDate)) {
     $startDate = date('Y-m-01');
 }
-if ($endDate === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $endDate)) {
+if ($endDate === '' || !isStrictValidDate($endDate)) {
     $endDate = $today;
 }
 
@@ -137,5 +137,6 @@ try {
         'end_date'    => $effectiveEndDate,
     ], 200);
 } catch (Exception $e) {
-    jsonResponse(false, 'Gagal memuat daftar tugas: ' . $e->getMessage(), null, 500);
+    error_log('Task list error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

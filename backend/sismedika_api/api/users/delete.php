@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
+
+requireAuthenticatedRole($pdo, ['Admin'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
@@ -10,7 +13,8 @@ if (!is_array($input)) {
     $input = $_POST;
 }
 
-$id = (int) ($input['id'] ?? 0);
+$idValue = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
+$id = $idValue === false ? 0 : (int) $idValue;
 if ($id <= 0) {
     jsonResponse(false, 'ID user tidak valid.', null, 400);
 }
@@ -21,5 +25,6 @@ try {
 
     jsonResponse(true, 'User berhasil dihapus.');
 } catch (PDOException $e) {
-    jsonResponse(false, 'Gagal menghapus user: ' . $e->getMessage(), null, 500);
+    error_log('User deletion error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

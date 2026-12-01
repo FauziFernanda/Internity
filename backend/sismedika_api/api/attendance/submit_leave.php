@@ -1,6 +1,9 @@
 <?php
-require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
+require_once __DIR__ . '/../../helpers/upload_helper.php';
 date_default_timezone_set('Asia/Jakarta');
+
+$user = requireAuthenticatedRole($pdo, ['Intern'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
@@ -11,13 +14,9 @@ if (!is_array($input)) {
     $input = $_POST;
 }
 
-$userId         = (int) ($input['user_id'] ?? 0);
-$leaveType      = trim($input['status'] ?? ''); // 'Sakit' atau 'Izin'
-$documentBase64 = trim($input['document_base64'] ?? '');
-
-if ($userId <= 0) {
-    jsonResponse(false, 'Parameter user_id tidak valid.', null, 400);
-}
+$userId         = (int) $user['id'];
+$leaveType      = inputString($input['status'] ?? null); // 'Sakit' atau 'Izin'
+$documentBase64 = inputString($input['document_base64'] ?? null);
 
 if (!in_array($leaveType, ['Sakit', 'Izin'], true)) {
     jsonResponse(false, 'Alasan tidak masuk harus berupa Sakit atau Izin.', null, 400);
@@ -25,6 +24,11 @@ if (!in_array($leaveType, ['Sakit', 'Izin'], true)) {
 
 if ($documentBase64 === '') {
     jsonResponse(false, 'Bukti dokumentasi (JPG/JPEG) wajib diunggah.', null, 400);
+}
+
+$documentBytes = decodeBase64Upload($documentBase64, 5 * 1024 * 1024);
+if ($documentBytes === null || !isValidImageUpload($documentBytes, ['image/jpeg'])) {
+    jsonResponse(false, 'Bukti dokumentasi harus berupa JPG/JPEG dengan ukuran maksimal 5 MB.', null, 400);
 }
 
 try {
@@ -46,7 +50,7 @@ try {
         ':user_id'         => $userId,
         ':attendance_date' => $today,
         ':status'          => $leaveType,
-        ':document_base64' => $documentBase64,
+        ':document_base64' => base64_encode($documentBytes),
     ]);
 
     jsonResponse(true, "Pengajuan {$leaveType} berhasil disimpan.", [
@@ -55,5 +59,6 @@ try {
         'status'          => $leaveType,
     ], 201);
 } catch (PDOException $e) {
-    jsonResponse(false, 'Gagal menyimpan pengajuan: ' . $e->getMessage(), null, 500);
+    error_log('Leave submission database error: ' . $e->getMessage());
+    jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

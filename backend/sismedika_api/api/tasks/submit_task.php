@@ -1,6 +1,9 @@
 <?php
-require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../helpers/auth_middleware.php';
+require_once __DIR__ . '/../../helpers/upload_helper.php';
 date_default_timezone_set('Asia/Jakarta');
+
+$user = requireAuthenticatedRole($pdo, ['Intern'], true);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(false, 'Metode request tidak diizinkan.', null, 405);
@@ -11,15 +14,11 @@ if (!is_array($input)) {
     $input =$_POST;
 }
 
-$userId           = (int) ($input['user_id'] ?? 0);
-$title            = trim((string) ($input['title'] ?? ''));
-$description      = trim((string) ($input['description'] ?? ''));
-$attachmentName   = trim((string) ($input['attachment_name'] ?? ''));
-$attachmentBase64 = trim((string) ($input['attachment_base64'] ?? ''));
-
-if ($userId <= 0) {
-    jsonResponse(false, 'Parameter user_id tidak valid.', null, 400);
-}
+$userId           = (int) $user['id'];
+$title            = inputString($input['title'] ?? null);
+$description      = inputString($input['description'] ?? null);
+$attachmentName   = inputString($input['attachment_name'] ?? null);
+$attachmentBase64 = inputString($input['attachment_base64'] ?? null);
 
 if ($title === '') {
     jsonResponse(false, 'Judul pekerjaan wajib diisi.', null, 400);
@@ -28,13 +27,16 @@ if ($title === '') {
 if ($description === '') {
     jsonResponse(false, 'Keterangan pekerjaan wajib diisi.', null, 400);
 }
+if (strlen($title) > 200 || strlen($description) > 10000) {
+    jsonResponse(false, 'Judul atau keterangan pekerjaan melebihi batas panjang.', null, 400);
+}
 
 try {
     $today = date('Y-m-d');
 
     // 1. Pastikan user sudah Clock Out hari ini (sebelum pukul 23:59:59 WIB)
     $stmt =$pdo->prepare("
-        SELECT id, clock_in_time, clock_out_time 
+        SELECT id, status, clock_in_time, clock_out_time
         FROM attendances 
         WHERE user_id = :user_id AND attendance_date = :today 
         LIMIT 1
@@ -45,10 +47,18 @@ try {
     ]);
     $attendance =$stmt->fetch();
 
-    if (!$attendance || empty($attendance['clock_out_time'])) {
+    $validTime = static function ($time): bool {
+        return is_string($time)
+            && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/', $time) === 1;
+    };
+    if (!$attendance
+        || !in_array($attendance['status'], ['Tepat Waktu', 'Terlambat'], true)
+        || !$validTime($attendance['clock_in_time'])
+        || !$validTime($attendance['clock_out_time'])
+        || $attendance['clock_out_time'] < $attendance['clock_in_time']) {
         jsonResponse(
             false,
-            'Pengisian tugas hanya dapat dilakukan setelah Clock Out dan sebelum pukul 23:59 WIB.',
+            'Pengisian tugas hanya dapat dilakukan setelah Clock In dan Clock Out yang valid pada hari ini.',
             null,
             400
         );
@@ -77,28 +87,23 @@ try {
     $storedBase64 = null;
     $storedName   = null;
     if ($attachmentBase64 !== '') {
-        $ext = strtolower(pathinfo($attachmentName, PATHINFO_EXTENSION));
+        $safeName = sanitizeUploadFilename($attachmentName);
+        $ext = strtolower(pathinfo((string) $safeName, PATHINFO_EXTENSION));
         if (!in_array($ext, ['pdf', 'doc', 'docx'], true)) {
             jsonResponse(false, 'Format lampiran harus berupa PDF atau Word (.doc, .docx).', null, 400);
         }
 
-        $rawBase64 =$attachmentBase64;
-        if (strpos($attachmentBase64, ',') !== false) {
-            [, $rawBase64] = explode(',',$attachmentBase64, 2);
-        }
-
-        $decoded = base64_decode($rawBase64, true);
-        if ($decoded === false) {
+        $decoded = decodeBase64Upload($attachmentBase64, 2 * 1024 * 1024);
+        if ($decoded === null) {
             jsonResponse(false, 'Format data lampiran tidak valid.', null, 400);
         }
 
-        $maxBytes = 2 * 1024 * 1024; // 2 MB
-        if (strlen($decoded) >$maxBytes) {
-            jsonResponse(false, 'Ukuran lampiran melebihi batas maksimal 2 MB.', null, 400);
+        if (!isValidDocumentUpload($decoded, $ext)) {
+            jsonResponse(false, 'Isi lampiran tidak sesuai dengan format PDF atau Word yang diizinkan.', null, 400);
         }
 
-        $storedBase64 =$attachmentBase64;
-        $storedName   =$attachmentName !== '' ? $attachmentName : ('lampiran_tugas.' .$ext);
+        $storedBase64 = base64_encode($decoded);
+        $storedName = $safeName;
     }
 
     $ins =$pdo->prepare("
@@ -117,6 +122,8 @@ try {
 
     jsonResponse(true, 'Tugas hari ini berhasil disimpan.', [
         'id'        => (int) $pdo->lastInsertId(),
-        'task_date' => $today, ], 201); } catch (PDOException$e) {
-    jsonResponse(false, 'Gagal menyimpan tugas: ' . $e->getMessage(), null, 500);
+        'task_date' => $today,         ], 201);
+} catch (PDOException $e) {
+        error_log('Task submission database error: ' . $e->getMessage());
+        jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
 }

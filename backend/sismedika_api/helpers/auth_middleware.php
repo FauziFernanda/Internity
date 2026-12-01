@@ -54,9 +54,14 @@ function requireAuthenticatedRole(PDO $pdo, array $allowedRoles, bool $isJsonRes
         exit;
     }
 
-    $stmt = $pdo->prepare('SELECT id, nama_lengkap, email, role FROM users WHERE id = :id LIMIT 1');
-    $stmt->execute([':id' => $userId]);
-    $user = $stmt->fetch();
+    try {
+        $stmt = $pdo->prepare('SELECT id, nama_lengkap, email, role FROM users WHERE id = :id LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        $user = $stmt->fetch();
+    } catch (PDOException $e) {
+        error_log('Authentication database error: ' . $e->getMessage());
+        jsonResponse(false, 'Terjadi kesalahan pada server.', null, 500);
+    }
 
     if (!$user) {
         if ($isJsonResponse) {

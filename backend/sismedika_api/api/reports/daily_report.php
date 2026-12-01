@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 requireAuthenticatedRole($pdo, ['HRD', 'Admin'], true);
 
-$date  = trim((string) ($_GET['date'] ?? date('Y-m-d')));
+$date  = inputString($_GET['date'] ?? date('Y-m-d'));
 $today = date('Y-m-d');
 
 if (!isStrictValidDate($date)) {

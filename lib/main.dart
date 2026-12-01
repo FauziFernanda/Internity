@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'core/constants.dart';
 import 'models/user_model.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/hrd/hrd_main_screen.dart';
@@ -9,6 +11,9 @@ import 'services/auth_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kReleaseMode && !AppConstants.baseUrl.startsWith('https://')) {
+    throw StateError('Release builds require an HTTPS SISMEDIKA_API_BASE_URL.');
+  }
   await initializeDateFormatting('id_ID', null);
   runApp(const SismedikaInternApp());
 }
